@@ -180,6 +180,17 @@ variable "api_url" {
   description = "URL of the control plane endpoint."
 }
 
+variable "vsn" {
+  type        = string
+  default     = "latest"
+  description = "The Gateway version to install from the Firezone APT repository, or \"latest\". Changing it rolls the instance groups."
+
+  validation {
+    condition     = var.vsn == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.vsn))
+    error_message = "vsn must be \"latest\" or a version such as \"1.6.5\"."
+  }
+}
+
 variable "additional_startup_commands" {
   type        = list(string)
   nullable    = false

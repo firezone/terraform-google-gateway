@@ -1,10 +1,9 @@
 # Firezone Gateway module for Google Cloud Platform
 
 Deploys one or more [Firezone](https://www.firezone.dev) Gateways as regional
-managed instance groups in an existing VPC. Each instance installs the Gateway
-on first boot using the official
-[systemd install script](https://github.com/firezone/firezone/blob/main/scripts/gateway-systemd-install.sh)
-and registers itself with your Firezone account. Instances are health-checked
+managed instance groups in an existing VPC. Each instance installs the
+`firezone-gateway` package from the Firezone APT repository on first boot and
+registers itself with your Firezone account. Instances are health-checked
 and auto-healed by the instance group manager.
 
 ## Prerequisites
@@ -96,30 +95,22 @@ sizing and architecture recommendations.
 
 ## Upgrading and instance replacement
 
-Each instance installs the latest Gateway release when it is created. The
-module does not pin a version.
+Set `vsn` to the Gateway version you want, for example `"1.6.5"`. With the
+default `"latest"`, each instance installs the newest release at the time it is
+created.
 
-To upgrade, start a rolling replacement of each instance group:
-
-```bash
-gcloud compute instance-groups managed rolling-action replace <group-name> \
-  --region <region>
-```
-
-With `tokens`, the module creates one group per token, named
-`<name>-<index>-<region>`. Replace them one at a time so the other Gateways in
-the Site keep serving traffic. With a single-owner token, the new Gateway
-retries until the old one disconnects.
-
-The token and other settings are passed via cloud-init in the instance
-template, so changing tokens or observability settings also replaces the
-instances via a rolling update.
+To upgrade, change `vsn` and run `terraform apply`. The token and other
+settings are passed via cloud-init in the instance template, so changing `vsn`,
+tokens, or observability settings **replaces the instances** via a rolling
+update. This is safe for connectivity as long as other Gateways in the Site
+remain online. With a single-owner token, the new Gateway retries until the
+old one disconnects.
 
 ## Gateway Customization
 
 The module supports enabling Gateway flow logs directly with
 `observability_enable_flow_logs = true`, which sets `FIREZONE_FLOW_LOGS=true`
-in a systemd drop-in for the `firezone-gateway` service.
+for the Gateway.
 
 To run your own bootstrap logic on every instance replacement, set
 `additional_startup_commands` with one or more shell snippets. These commands
@@ -165,12 +156,13 @@ module "gateways" {
 | `labels` | Labels to add to all resources created by this module. | `map(string)` | `{}` | no |
 | `max_unavailable_fixed` | Maximum number of instances unavailable during updates. | `number` | `max(1, zones)` | no |
 | `max_surge_fixed` | Max extra instances during updates. | `number` | computed | no |
+| `vsn` | The Gateway version to install from the Firezone APT repository, or `"latest"`. Changing it rolls the instance groups. | `string` | `"latest"` | no |
 | `api_url` | The Firezone API URL. | `string` | `"wss://api.firezone.dev"` | no |
 | `additional_startup_commands` | Additional shell commands to run at the end of cloud-init `runcmd`. | `list(string)` | `[]` | no |
 | `health_check` | Health check used for the auto-healing policy. | `object` | see `variables.tf` | no |
 | `observability_log_level` | Sets `RUST_LOG` for the Gateway process. | `string` | `"info"` | no |
 | `observability_log_format` | Sets `FIREZONE_LOG_FORMAT`. Either `human` or `json`. | `string` | `"human"` | no |
-| `observability_enable_flow_logs` | Sets `FIREZONE_FLOW_LOGS=true` for the Gateway through a systemd drop-in. | `bool` | `false` | no |
+| `observability_enable_flow_logs` | Sets `FIREZONE_FLOW_LOGS=true` for the Gateway. | `bool` | `false` | no |
 
 ## Outputs
 
