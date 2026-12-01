@@ -131,18 +131,16 @@ resource "google_compute_instance_template" "application" {
 
   metadata = {
     user-data = templatefile("${path.module}/templates/cloud-init.yaml", {
-      project_id                     = var.project_id
       otlp_grpc_endpoint             = "127.0.0.1:4317"
       observability_log_level        = var.observability_log_level
       observability_log_format       = var.observability_log_format
       observability_enable_flow_logs = var.observability_enable_flow_logs
       additional_startup_commands    = [for command in var.additional_startup_commands : join("\n", [for line in split("\n", trimspace(replace(command, "\r\n", "\n"))) : "    ${line}"])]
 
-      firezone_token        = local.tokens[count.index]
-      firezone_api_url      = var.api_url
-      firezone_version      = var.vsn
-      swap_size_gb          = var.swap_size_gb
-      firezone_artifact_url = var.artifact_url
+      firezone_package = var.vsn == "latest" ? "firezone-gateway" : "firezone-gateway=${var.vsn}"
+      firezone_token   = local.tokens[count.index]
+      firezone_api_url = var.api_url
+      swap_size_gb     = var.swap_size_gb
     })
 
     google-logging-enabled       = "true"

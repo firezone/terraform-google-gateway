@@ -180,16 +180,15 @@ variable "api_url" {
   description = "URL of the control plane endpoint."
 }
 
-variable "artifact_url" {
-  type        = string
-  default     = "https://www.firezone.dev/dl/firezone-gateway"
-  description = "URL from which Firezone install script will download the gateway binary"
-}
-
 variable "vsn" {
   type        = string
   default     = "latest"
-  description = "Version of the Firezone gateway that is downloaded from `artifact_url`."
+  description = "The Gateway version to install from the Firezone APT repository, or \"latest\". Changing it rolls the instance groups."
+
+  validation {
+    condition     = var.vsn == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.vsn))
+    error_message = "vsn must be \"latest\" or a version such as \"1.6.5\"."
+  }
 }
 
 variable "additional_startup_commands" {
