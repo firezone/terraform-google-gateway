@@ -42,14 +42,14 @@ runcmd:
     export FIREZONE_TOKEN="${firezone_token}"
     export FIREZONE_ID="$(head -c 32 /dev/urandom | sha256sum | cut -d' ' -f1)"
     export FIREZONE_API_URL="${firezone_api_url}"
-    export FIREZONE_VERSION="${firezone_version}"
-    export FIREZONE_ARTIFACT_URL="${firezone_artifact_url}"
     export FIREZONE_LOG_FORMAT="${observability_log_format}"
 %{ if observability_enable_flow_logs ~}
-    export FIREZONE_FLOW_LOGS="true"
+    # A drop-in keeps this setting when the install script rewrites the unit.
+    mkdir -p /etc/systemd/system/firezone-gateway.service.d
+    printf '[Service]\nEnvironment="FIREZONE_FLOW_LOGS=true"\n' > /etc/systemd/system/firezone-gateway.service.d/flow-logs.conf
 %{ endif ~}
-    export FIREZONE_GOOGLE_CLOUD_PROJECT_ID="${project_id}"
-    export FIREZONE_OTLP_GRPC_ENDPOINT="${otlp_grpc_endpoint}"
+    export GOOGLE_CLOUD_PROJECT_ID="${project_id}"
+    export OTLP_GRPC_ENDPOINT="${otlp_grpc_endpoint}"
     export RUST_LOG="${observability_log_level}"
     curl -fsSL https://raw.githubusercontent.com/firezone/firezone/main/scripts/gateway-systemd-install.sh -o /tmp/gateway-install.sh
     bash /tmp/gateway-install.sh

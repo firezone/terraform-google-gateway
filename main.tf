@@ -61,7 +61,6 @@ resource "google_compute_instance_template" "application" {
 
   labels = merge({
     container-vm = data.google_compute_image.ubuntu.name
-    version      = replace(var.vsn, ".", "-")
   }, local.labels)
 
   scheduling {
@@ -138,11 +137,9 @@ resource "google_compute_instance_template" "application" {
       observability_enable_flow_logs = var.observability_enable_flow_logs
       additional_startup_commands    = [for command in var.additional_startup_commands : join("\n", [for line in split("\n", trimspace(replace(command, "\r\n", "\n"))) : "    ${line}"])]
 
-      firezone_token        = local.tokens[count.index]
-      firezone_api_url      = var.api_url
-      firezone_version      = var.vsn
-      swap_size_gb          = var.swap_size_gb
-      firezone_artifact_url = var.artifact_url
+      firezone_token   = local.tokens[count.index]
+      firezone_api_url = var.api_url
+      swap_size_gb     = var.swap_size_gb
     })
 
     google-logging-enabled       = "true"
@@ -233,7 +230,6 @@ resource "google_compute_region_instance_group_manager" "application" {
   wait_for_instances_status = "STABLE"
 
   version {
-    name              = var.vsn
     instance_template = google_compute_instance_template.application[count.index].self_link
   }
 

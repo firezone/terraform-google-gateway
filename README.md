@@ -96,17 +96,30 @@ sizing and architecture recommendations.
 
 ## Upgrading and instance replacement
 
-The Firezone token and other settings are passed via cloud-init in the
-instance template, so changing `vsn`, tokens, or observability settings
-**replaces the instances** via a rolling update. This is safe for connectivity
-as long as other Gateways in the Site remain online. Pinning `vsn` (rather
-than `latest`) keeps replacements reproducible.
+Each instance installs the latest Gateway release when it is created. The
+module does not pin a version.
+
+To upgrade, start a rolling replacement of each instance group:
+
+```bash
+gcloud compute instance-groups managed rolling-action replace <group-name> \
+  --region <region>
+```
+
+With `tokens`, the module creates one group per token, named
+`<name>-<index>-<region>`. Replace them one at a time so the other Gateways in
+the Site keep serving traffic. With a single-owner token, the new Gateway
+retries until the old one disconnects.
+
+The token and other settings are passed via cloud-init in the instance
+template, so changing tokens or observability settings also replaces the
+instances via a rolling update.
 
 ## Gateway Customization
 
 The module supports enabling Gateway flow logs directly with
-`observability_enable_flow_logs = true`, which exports
-`FIREZONE_FLOW_LOGS=true` during installation.
+`observability_enable_flow_logs = true`, which sets `FIREZONE_FLOW_LOGS=true`
+in a systemd drop-in for the `firezone-gateway` service.
 
 To run your own bootstrap logic on every instance replacement, set
 `additional_startup_commands` with one or more shell snippets. These commands
@@ -152,14 +165,12 @@ module "gateways" {
 | `labels` | Labels to add to all resources created by this module. | `map(string)` | `{}` | no |
 | `max_unavailable_fixed` | Maximum number of instances unavailable during updates. | `number` | `max(1, zones)` | no |
 | `max_surge_fixed` | Max extra instances during updates. | `number` | computed | no |
-| `vsn` | The Gateway version to deploy. | `string` | `"latest"` | no |
 | `api_url` | The Firezone API URL. | `string` | `"wss://api.firezone.dev"` | no |
-| `artifact_url` | URL from which the install script downloads the Gateway binary. | `string` | `"https://www.firezone.dev/dl/firezone-gateway"` | no |
 | `additional_startup_commands` | Additional shell commands to run at the end of cloud-init `runcmd`. | `list(string)` | `[]` | no |
 | `health_check` | Health check used for the auto-healing policy. | `object` | see `variables.tf` | no |
 | `observability_log_level` | Sets `RUST_LOG` for the Gateway process. | `string` | `"info"` | no |
 | `observability_log_format` | Sets `FIREZONE_LOG_FORMAT`. Either `human` or `json`. | `string` | `"human"` | no |
-| `observability_enable_flow_logs` | Sets `FIREZONE_FLOW_LOGS=true` for the Gateway when enabled. | `bool` | `false` | no |
+| `observability_enable_flow_logs` | Sets `FIREZONE_FLOW_LOGS=true` for the Gateway through a systemd drop-in. | `bool` | `false` | no |
 
 ## Outputs
 

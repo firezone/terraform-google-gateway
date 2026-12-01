@@ -180,18 +180,6 @@ variable "api_url" {
   description = "URL of the control plane endpoint."
 }
 
-variable "artifact_url" {
-  type        = string
-  default     = "https://www.firezone.dev/dl/firezone-gateway"
-  description = "URL from which Firezone install script will download the gateway binary"
-}
-
-variable "vsn" {
-  type        = string
-  default     = "latest"
-  description = "Version of the Firezone gateway that is downloaded from `artifact_url`."
-}
-
 variable "additional_startup_commands" {
   type        = list(string)
   nullable    = false

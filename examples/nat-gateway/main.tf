@@ -34,8 +34,6 @@ module "gateways" {
 
   additional_startup_commands = var.additional_startup_commands
 
-  vsn = "latest"
-
   # Single-owner tokens, one per Gateway instance (bound to one connected
   # Gateway at a time). One Gateway instance is deployed per token.
   tokens = var.tokens
