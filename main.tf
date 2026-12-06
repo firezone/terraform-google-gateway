@@ -20,11 +20,20 @@ locals {
 
   compute_region_zones = length(var.compute_instance_availability_zones) == 0 ? data.google_compute_zones.in_region.names : var.compute_instance_availability_zones
 
+  # The AWS and Azure module input names, falling back to this module's original names.
+  firezone_token   = var.firezone_token != null ? var.firezone_token : var.token
+  firezone_tokens  = var.firezone_tokens != null ? var.firezone_tokens : var.tokens
+  firezone_version = coalesce(var.firezone_version, var.vsn, "latest")
+  firezone_api_url = coalesce(var.firezone_api_url, var.api_url, "wss://api.firezone.dev")
+  log_level        = coalesce(var.log_level, var.observability_log_level, "info")
+  log_format       = coalesce(var.log_format, var.observability_log_format, "human")
+  instance_type    = var.instance_type != null ? var.instance_type : var.compute_instance_type
+
   # In single-owner mode one instance group is deployed per token, each with a
   # single instance; in legacy multi-owner mode a single instance group runs
   # var.compute_instance_replicas (default 3) instances sharing one token.
-  tokens             = var.tokens != null ? var.tokens : [var.token]
-  replicas_per_group = var.tokens != null ? 1 : coalesce(var.compute_instance_replicas, 3)
+  tokens             = local.firezone_tokens != null ? local.firezone_tokens : [local.firezone_token]
+  replicas_per_group = local.firezone_tokens != null ? 1 : coalesce(var.compute_instance_replicas, 3)
 }
 
 moved {
@@ -49,11 +58,11 @@ resource "google_compute_instance_template" "application" {
 
   project = var.project_id
 
-  name_prefix = var.tokens != null ? "${var.name}-${count.index}-" : "${var.name}-"
+  name_prefix = local.firezone_tokens != null ? "${var.name}-${count.index}-" : "${var.name}-"
 
   description = "This template is used to create ${var.name} Firezone Gateway instances."
 
-  machine_type = var.compute_instance_type
+  machine_type = local.instance_type
 
   can_ip_forward = true
 
@@ -61,7 +70,7 @@ resource "google_compute_instance_template" "application" {
 
   labels = merge({
     container-vm = data.google_compute_image.ubuntu.name
-    version      = replace(var.vsn, ".", "-")
+    version      = replace(local.firezone_version, ".", "-")
   }, local.labels)
 
   scheduling {
@@ -132,14 +141,14 @@ resource "google_compute_instance_template" "application" {
   metadata = {
     user-data = templatefile("${path.module}/templates/cloud-init.yaml", {
       otlp_grpc_endpoint             = "127.0.0.1:4317"
-      observability_log_level        = var.observability_log_level
-      observability_log_format       = var.observability_log_format
+      observability_log_level        = local.log_level
+      observability_log_format       = local.log_format
       observability_enable_flow_logs = var.observability_enable_flow_logs
       additional_startup_commands    = [for command in var.additional_startup_commands : join("\n", [for line in split("\n", trimspace(replace(command, "\r\n", "\n"))) : "    ${line}"])]
 
-      firezone_package = var.vsn == "latest" ? "firezone-gateway" : "firezone-gateway=${var.vsn}"
+      firezone_package = local.firezone_version == "latest" ? "firezone-gateway" : "firezone-gateway=${local.firezone_version}"
       firezone_token   = local.tokens[count.index]
-      firezone_api_url = var.api_url
+      firezone_api_url = local.firezone_api_url
       swap_size_gb     = var.swap_size_gb
     })
 
@@ -173,13 +182,31 @@ resource "google_compute_instance_template" "application" {
     create_before_destroy = true
 
     precondition {
-      condition     = (var.token != null) != (var.tokens != null)
-      error_message = "Exactly one of token (multi-owner, legacy) or tokens (single-owner, one per instance) must be set."
+      condition = alltrue([
+        var.firezone_token == null || var.token == null,
+        var.firezone_tokens == null || var.tokens == null,
+        var.firezone_version == null || var.vsn == null,
+        var.firezone_api_url == null || var.api_url == null,
+        var.log_level == null || var.observability_log_level == null,
+        var.log_format == null || var.observability_log_format == null,
+        var.instance_type == null || var.compute_instance_type == null,
+      ])
+      error_message = "Set each input by one name only: firezone_token, firezone_tokens, firezone_version, firezone_api_url, log_level, log_format and instance_type replace token, tokens, vsn, api_url, observability_log_level, observability_log_format and compute_instance_type."
     }
 
     precondition {
-      condition     = var.tokens == null || var.compute_instance_replicas == null
-      error_message = "compute_instance_replicas cannot be set when tokens is used; the number of instances is determined by the length of the token list."
+      condition     = local.instance_type != null
+      error_message = "instance_type must be set."
+    }
+
+    precondition {
+      condition     = (local.firezone_token != null) != (local.firezone_tokens != null)
+      error_message = "Exactly one of firezone_token (multi-owner, legacy) or firezone_tokens (single-owner, one per instance) must be set."
+    }
+
+    precondition {
+      condition     = local.firezone_tokens == null || var.compute_instance_replicas == null
+      error_message = "compute_instance_replicas cannot be set when firezone_tokens is used; the number of instances is determined by the length of the token list."
     }
   }
 }
@@ -218,9 +245,9 @@ resource "google_compute_region_instance_group_manager" "application" {
 
   project = var.project_id
 
-  name = var.tokens != null ? "${var.name}-${count.index}-${var.compute_region}" : "${var.name}-${var.compute_region}"
+  name = local.firezone_tokens != null ? "${var.name}-${count.index}-${var.compute_region}" : "${var.name}-${var.compute_region}"
 
-  base_instance_name = var.tokens != null ? "${var.name}-${count.index}" : var.name
+  base_instance_name = local.firezone_tokens != null ? "${var.name}-${count.index}" : var.name
 
   region                    = var.compute_region
   distribution_policy_zones = local.compute_region_zones
@@ -231,7 +258,7 @@ resource "google_compute_region_instance_group_manager" "application" {
   wait_for_instances_status = "STABLE"
 
   version {
-    name              = var.vsn
+    name              = local.firezone_version
     instance_template = google_compute_instance_template.application[count.index].self_link
   }
 

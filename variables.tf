@@ -31,8 +31,16 @@ variable "compute_instance_replicas" {
   description = "The number of Gateway instances to deploy when using token (legacy). Defaults to 3. Must not be set when using tokens, where the number of instances is the length of the token list."
 }
 
+variable "instance_type" {
+  type        = string
+  default     = null
+  description = "The machine type of the Gateway instances, for example n1-standard-1."
+}
+
 variable "compute_instance_type" {
-  type = string
+  type        = string
+  default     = null
+  description = "Deprecated: use instance_type."
 }
 
 variable "compute_instance_architecture" {
@@ -100,23 +108,36 @@ variable "queue_count" {
 ## Observability
 ################################################################################
 
-variable "observability_log_level" {
-  type     = string
-  nullable = false
-  default  = "info"
-
+variable "log_level" {
+  type        = string
+  default     = null
   description = "Sets RUST_LOG environment variable which applications should use to configure Rust Logger. Default: 'info'."
 }
 
-variable "observability_log_format" {
-  type     = string
-  nullable = false
-  default  = "human"
+variable "observability_log_level" {
+  type        = string
+  default     = null
+  description = "Deprecated: use log_level."
+}
 
+variable "log_format" {
+  type        = string
+  default     = null
   description = "Sets the log output format. Possible values are 'human' and 'json'. Default: 'human'."
 
   validation {
-    condition     = contains(["human", "json"], var.observability_log_format)
+    condition     = var.log_format == null || contains(["human", "json"], var.log_format)
+    error_message = "Log format must be either 'human' or 'json'."
+  }
+}
+
+variable "observability_log_format" {
+  type        = string
+  default     = null
+  description = "Deprecated: use log_format."
+
+  validation {
+    condition     = var.observability_log_format == null || contains(["human", "json"], var.observability_log_format)
     error_message = "Log format must be either 'human' or 'json'."
   }
 }
@@ -171,33 +192,64 @@ variable "max_surge_fixed" {
 ## Firezone Gateway
 ################################################################################
 
+variable "firezone_token" {
+  type        = string
+  description = "A multi-owner Firezone token shared by all Gateway instances (legacy). New deployments should use firezone_tokens instead. Mutually exclusive with firezone_tokens."
+  default     = null
+  sensitive   = true
+}
+
 variable "token" {
   type        = string
-  description = "A multi-owner Firezone token shared by all Gateway instances (legacy). New deployments should use tokens instead. Mutually exclusive with tokens."
+  description = "Deprecated: use firezone_token."
+  default     = null
+  sensitive   = true
+}
+
+variable "firezone_tokens" {
+  type        = list(string)
+  description = "A list of single-owner Firezone tokens, one per Gateway instance. Each token can only be used by one connected Gateway at a time. The number of Gateway instances deployed is the length of this list. Mutually exclusive with firezone_token."
   default     = null
   sensitive   = true
 }
 
 variable "tokens" {
   type        = list(string)
-  description = "A list of single-owner Firezone tokens, one per Gateway instance. Each token can only be used by one connected Gateway at a time. The number of Gateway instances deployed is the length of this list. Mutually exclusive with token."
+  description = "Deprecated: use firezone_tokens."
   default     = null
   sensitive   = true
 }
 
+variable "firezone_api_url" {
+  type        = string
+  default     = null
+  description = "URL of the control plane endpoint. Default: 'wss://api.firezone.dev'."
+}
+
 variable "api_url" {
   type        = string
-  default     = "wss://api.firezone.dev"
-  description = "URL of the control plane endpoint."
+  default     = null
+  description = "Deprecated: use firezone_api_url."
+}
+
+variable "firezone_version" {
+  type        = string
+  default     = null
+  description = "The Gateway version to install from the Firezone APT repository, or \"latest\". Changing it rolls the instance groups. Default: 'latest'."
+
+  validation {
+    condition     = var.firezone_version == null || var.firezone_version == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.firezone_version))
+    error_message = "firezone_version must be \"latest\" or a version such as \"1.6.5\"."
+  }
 }
 
 variable "vsn" {
   type        = string
-  default     = "latest"
-  description = "The Gateway version to install from the Firezone APT repository, or \"latest\". Changing it rolls the instance groups."
+  default     = null
+  description = "Deprecated: use firezone_version."
 
   validation {
-    condition     = var.vsn == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.vsn))
+    condition     = var.vsn == null || var.vsn == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.vsn))
     error_message = "vsn must be \"latest\" or a version such as \"1.6.5\"."
   }
 }

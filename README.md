@@ -24,13 +24,13 @@ module "gateways" {
 
   # One single-owner token per Gateway instance; one instance is deployed
   # per token.
-  tokens = var.tokens
+  firezone_tokens = var.tokens
 
   compute_network    = google_compute_network.firezone.id
   compute_subnetwork = google_compute_subnetwork.firezone.id
   compute_region     = var.region
 
-  compute_instance_type = "n1-standard-1"
+  instance_type = "n1-standard-1"
 }
 ```
 
@@ -50,16 +50,31 @@ module "gateways" {
   project_id = var.project_id
 
   # A single multi-owner token shared by all Gateway instances (legacy).
-  token                     = var.token
+  firezone_token            = var.token
   compute_instance_replicas = 3
 
   compute_network    = google_compute_network.firezone.id
   compute_subnetwork = google_compute_subnetwork.firezone.id
   compute_region     = var.region
 
-  compute_instance_type = "n1-standard-1"
+  instance_type = "n1-standard-1"
 }
 ```
+
+## Input names
+
+The Firezone inputs use the same names as the AWS and Azure Gateway modules.
+The original names still work but are deprecated. Set each input by one name only.
+
+| Input | Deprecated name |
+|-------|-----------------|
+| `firezone_token` | `token` |
+| `firezone_tokens` | `tokens` |
+| `firezone_version` | `vsn` |
+| `firezone_api_url` | `api_url` |
+| `log_level` | `observability_log_level` |
+| `log_format` | `observability_log_format` |
+| `instance_type` | `compute_instance_type` |
 
 ## Token modes
 
@@ -68,8 +83,8 @@ variables:
 
 | Mode | Variable | Behavior |
 |------|----------|----------|
-| Single-owner (default) | `tokens` | One token per instance; one single-instance managed instance group is deployed per token in the list. Each token can only be used by one connected Gateway at a time. |
-| Multi-owner (legacy) | `token` | A single token shared by every Gateway instance in one managed instance group; the instance count is set with `compute_instance_replicas`. |
+| Single-owner (default) | `firezone_tokens` | One token per instance; one single-instance managed instance group is deployed per token in the list. Each token can only be used by one connected Gateway at a time. |
+| Multi-owner (legacy) | `firezone_token` | A single token shared by every Gateway instance in one managed instance group; the instance count is set with `compute_instance_replicas`. |
 
 Single-owner tokens are the default way to deploy Gateways. Multi-owner tokens
 are considered legacy and are supported for existing deployments only; new
@@ -78,7 +93,7 @@ deployments should use single-owner tokens.
 With single-owner tokens, the number of Gateway instances is determined by the
 length of the token list — to scale up, append tokens; to scale down, remove
 tokens from the end. Do not set `compute_instance_replicas` in this mode.
-Tokens are assigned to instance groups by list position: `tokens[0]` goes to
+Tokens are assigned to instance groups by list position: `firezone_tokens[0]` goes to
 instance group `0`, and so on. A single-owner token can be reused by a
 replacement instance once the previous Gateway using it has disconnected from
 the portal — this is what allows auto-healing to replace an unhealthy
@@ -95,12 +110,12 @@ sizing and architecture recommendations.
 
 ## Upgrading and instance replacement
 
-Set `vsn` to the Gateway version you want, for example `"1.6.5"`. With the
+Set `firezone_version` to the Gateway version you want, for example `"1.6.5"`. With the
 default `"latest"`, each instance installs the newest release at the time it is
 created.
 
-To upgrade, change `vsn` and run `terraform apply`. The token and other
-settings are passed via cloud-init in the instance template, so changing `vsn`,
+To upgrade, change `firezone_version` and run `terraform apply`. The token and other
+settings are passed via cloud-init in the instance template, so changing `firezone_version`,
 tokens, or observability settings **replaces the instances** via a rolling
 update. This is safe for connectivity as long as other Gateways in the Site
 remain online. With a single-owner token, the new Gateway retries until the
@@ -142,10 +157,10 @@ module "gateways" {
 | `compute_network` | VPC network to deploy the Gateways in. | `string` | n/a | yes |
 | `compute_subnetwork` | Subnetwork for the instances. | `string` | n/a | yes |
 | `compute_region` | Region to deploy the instances in. | `string` | n/a | yes |
-| `compute_instance_type` | The machine type. Gateways are lightweight; see [sizing recommendations](https://www.firezone.dev/kb/deploy/gateways#sizing-recommendations). | `string` | n/a | yes |
-| `tokens` | A list of single-owner Firezone tokens, one per Gateway instance. One instance is deployed per token. Mutually exclusive with `token`. | `list(string)` | `null` | one of |
-| `token` | A multi-owner Firezone token shared by all Gateway instances (legacy). Mutually exclusive with `tokens`. | `string` | `null` | one of |
-| `compute_instance_replicas` | The number of Gateway instances to deploy when using `token` (legacy). Must not be set with `tokens`. | `number` | `3` | no |
+| `instance_type` | The machine type. Gateways are lightweight; see [sizing recommendations](https://www.firezone.dev/kb/deploy/gateways#sizing-recommendations). | `string` | n/a | yes |
+| `firezone_tokens` | A list of single-owner Firezone tokens, one per Gateway instance. One instance is deployed per token. Mutually exclusive with `firezone_token`. | `list(string)` | `null` | one of |
+| `firezone_token` | A multi-owner Firezone token shared by all Gateway instances (legacy). Mutually exclusive with `firezone_tokens`. | `string` | `null` | one of |
+| `compute_instance_replicas` | The number of Gateway instances to deploy when using `firezone_token` (legacy). Must not be set with `firezone_tokens`. | `number` | `3` | no |
 | `compute_instance_availability_zones` | Zones in `compute_region` to deploy in. Empty means all available zones. | `list(string)` | `[]` | no |
 | `compute_instance_architecture` | The architecture of the compute instance (`amd64` or `arm64`). | `string` | `"amd64"` | no |
 | `compute_image_family` | Ubuntu image family in the `ubuntu-os-cloud` project, without the architecture suffix (e.g. `ubuntu-2404-lts` to stay on 24.04). | `string` | `"ubuntu-2604-lts"` | no |
@@ -157,12 +172,12 @@ module "gateways" {
 | `labels` | Labels to add to all resources created by this module. | `map(string)` | `{}` | no |
 | `max_unavailable_fixed` | Maximum number of instances unavailable during updates. | `number` | `max(1, zones)` | no |
 | `max_surge_fixed` | Max extra instances during updates. | `number` | computed | no |
-| `vsn` | The Gateway version to install from the Firezone APT repository, or `"latest"`. Changing it rolls the instance groups. | `string` | `"latest"` | no |
-| `api_url` | The Firezone API URL. | `string` | `"wss://api.firezone.dev"` | no |
+| `firezone_version` | The Gateway version to install from the Firezone APT repository, or `"latest"`. Changing it rolls the instance groups. | `string` | `"latest"` | no |
+| `firezone_api_url` | The Firezone API URL. | `string` | `"wss://api.firezone.dev"` | no |
 | `additional_startup_commands` | Additional shell commands to run at the end of cloud-init `runcmd`. | `list(string)` | `[]` | no |
 | `health_check` | Health check used for the auto-healing policy. | `object` | see `variables.tf` | no |
-| `observability_log_level` | Sets `RUST_LOG` for the Gateway process. | `string` | `"info"` | no |
-| `observability_log_format` | Sets `FIREZONE_LOG_FORMAT`. Either `human` or `json`. | `string` | `"human"` | no |
+| `log_level` | Sets `RUST_LOG` for the Gateway process. | `string` | `"info"` | no |
+| `log_format` | Sets `FIREZONE_LOG_FORMAT`. Either `human` or `json`. | `string` | `"human"` | no |
 | `observability_enable_flow_logs` | Sets `FIREZONE_FLOW_LOGS=true` for the Gateway. | `bool` | `false` | no |
 
 ## Outputs
