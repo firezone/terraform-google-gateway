@@ -220,6 +220,18 @@ variable "tokens" {
   sensitive   = true
 }
 
+variable "firezone_apt_distribution" {
+  description = "The Firezone APT repository distribution to install the Gateway from: \"stable\" for released versions, or \"preview\" for builds that are not released yet. Changing it rolls the instance groups."
+  type        = string
+  nullable    = false
+  default     = "stable"
+
+  validation {
+    condition     = contains(["stable", "preview"], var.firezone_apt_distribution)
+    error_message = "firezone_apt_distribution must be \"stable\" or \"preview\"."
+  }
+}
+
 variable "firezone_api_url" {
   type        = string
   default     = null

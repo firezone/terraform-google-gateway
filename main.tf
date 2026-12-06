@@ -180,7 +180,9 @@ resource "google_compute_instance_template" "application" {
       firezone_package = local.firezone_version == "latest" ? "firezone-gateway" : "firezone-gateway=${local.firezone_version}"
       firezone_token   = local.tokens[count.index]
       firezone_api_url = local.firezone_api_url
-      swap_size_gb     = var.swap_size_gb
+
+      firezone_apt_distribution = var.firezone_apt_distribution
+      swap_size_gb              = var.swap_size_gb
     })
 
     google-logging-enabled       = "true"
