@@ -1,6 +1,37 @@
 data "google_compute_zones" "in_region" {
   project = var.project_id
   region  = var.compute_region
+
+  # Checked here, outside any count, so an empty token list can't skip them.
+  lifecycle {
+    precondition {
+      condition = alltrue([
+        var.firezone_token == null || var.token == null,
+        var.firezone_tokens == null || var.tokens == null,
+        var.firezone_version == null || var.vsn == null,
+        var.firezone_api_url == null || var.api_url == null,
+        var.log_level == null || var.observability_log_level == null,
+        var.log_format == null || var.observability_log_format == null,
+        var.instance_type == null || var.compute_instance_type == null,
+      ])
+      error_message = "Set each input by one name only: firezone_token, firezone_tokens, firezone_version, firezone_api_url, log_level, log_format and instance_type replace token, tokens, vsn, api_url, observability_log_level, observability_log_format and compute_instance_type."
+    }
+
+    precondition {
+      condition     = local.instance_type != null
+      error_message = "instance_type must be set."
+    }
+
+    precondition {
+      condition     = (local.firezone_token != null) != (local.firezone_tokens != null)
+      error_message = "Exactly one of firezone_token (multi-owner, legacy) or firezone_tokens (single-owner, one per instance) must be set."
+    }
+
+    precondition {
+      condition     = local.firezone_tokens == null || var.compute_instance_replicas == null
+      error_message = "compute_instance_replicas cannot be set when firezone_tokens is used; the number of instances is determined by the length of the token list."
+    }
+  }
 }
 
 locals {
@@ -23,10 +54,10 @@ locals {
   # The AWS and Azure module input names, falling back to this module's original names.
   firezone_token   = var.firezone_token != null ? var.firezone_token : var.token
   firezone_tokens  = var.firezone_tokens != null ? var.firezone_tokens : var.tokens
-  firezone_version = coalesce(var.firezone_version, var.vsn, "latest")
-  firezone_api_url = coalesce(var.firezone_api_url, var.api_url, "wss://api.firezone.dev")
-  log_level        = coalesce(var.log_level, var.observability_log_level, "info")
-  log_format       = coalesce(var.log_format, var.observability_log_format, "human")
+  firezone_version = var.firezone_version != null ? var.firezone_version : var.vsn != null ? var.vsn : "latest"
+  firezone_api_url = var.firezone_api_url != null ? var.firezone_api_url : var.api_url != null ? var.api_url : "wss://api.firezone.dev"
+  log_level        = var.log_level != null ? var.log_level : var.observability_log_level != null ? var.observability_log_level : "info"
+  log_format       = var.log_format != null ? var.log_format : var.observability_log_format != null ? var.observability_log_format : "human"
   instance_type    = var.instance_type != null ? var.instance_type : var.compute_instance_type
 
   # In single-owner mode one instance group is deployed per token, each with a
@@ -180,34 +211,6 @@ resource "google_compute_instance_template" "application" {
 
   lifecycle {
     create_before_destroy = true
-
-    precondition {
-      condition = alltrue([
-        var.firezone_token == null || var.token == null,
-        var.firezone_tokens == null || var.tokens == null,
-        var.firezone_version == null || var.vsn == null,
-        var.firezone_api_url == null || var.api_url == null,
-        var.log_level == null || var.observability_log_level == null,
-        var.log_format == null || var.observability_log_format == null,
-        var.instance_type == null || var.compute_instance_type == null,
-      ])
-      error_message = "Set each input by one name only: firezone_token, firezone_tokens, firezone_version, firezone_api_url, log_level, log_format and instance_type replace token, tokens, vsn, api_url, observability_log_level, observability_log_format and compute_instance_type."
-    }
-
-    precondition {
-      condition     = local.instance_type != null
-      error_message = "instance_type must be set."
-    }
-
-    precondition {
-      condition     = (local.firezone_token != null) != (local.firezone_tokens != null)
-      error_message = "Exactly one of firezone_token (multi-owner, legacy) or firezone_tokens (single-owner, one per instance) must be set."
-    }
-
-    precondition {
-      condition     = local.firezone_tokens == null || var.compute_instance_replicas == null
-      error_message = "compute_instance_replicas cannot be set when firezone_tokens is used; the number of instances is determined by the length of the token list."
-    }
   }
 }
 

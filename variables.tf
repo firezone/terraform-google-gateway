@@ -126,7 +126,7 @@ variable "log_format" {
   description = "Sets the log output format. Possible values are 'human' and 'json'. Default: 'human'."
 
   validation {
-    condition     = var.log_format == null || contains(["human", "json"], var.log_format)
+    condition     = var.log_format == null ? true : contains(["human", "json"], var.log_format)
     error_message = "Log format must be either 'human' or 'json'."
   }
 }
@@ -137,7 +137,7 @@ variable "observability_log_format" {
   description = "Deprecated: use log_format."
 
   validation {
-    condition     = var.observability_log_format == null || contains(["human", "json"], var.observability_log_format)
+    condition     = var.observability_log_format == null ? true : contains(["human", "json"], var.observability_log_format)
     error_message = "Log format must be either 'human' or 'json'."
   }
 }
@@ -238,7 +238,7 @@ variable "firezone_version" {
   description = "The Gateway version to install from the Firezone APT repository, or \"latest\". Changing it rolls the instance groups. Default: 'latest'."
 
   validation {
-    condition     = var.firezone_version == null || var.firezone_version == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.firezone_version))
+    condition     = var.firezone_version == null ? true : var.firezone_version == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.firezone_version))
     error_message = "firezone_version must be \"latest\" or a version such as \"1.6.5\"."
   }
 }
@@ -249,7 +249,7 @@ variable "vsn" {
   description = "Deprecated: use firezone_version."
 
   validation {
-    condition     = var.vsn == null || var.vsn == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.vsn))
+    condition     = var.vsn == null ? true : var.vsn == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.vsn))
     error_message = "vsn must be \"latest\" or a version such as \"1.6.5\"."
   }
 }
