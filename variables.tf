@@ -183,7 +183,7 @@ variable "max_surge_fixed" {
   default     = null
 
   validation {
-    condition     = var.max_surge_fixed == null || var.max_surge_fixed >= 1
+    condition     = var.max_surge_fixed == null ? true : var.max_surge_fixed >= 1
     error_message = "max_surge_fixed must be at least 1 to allow rolling updates."
   }
 }
