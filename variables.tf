@@ -174,7 +174,7 @@ variable "max_unavailable_fixed" {
   type    = number
   default = null
 
-  description = "Maximum number of instances that can be unavailable during updates. Set to 0 for zero-downtime. Defaults to max(1, number of zones)."
+  description = "Maximum number of instances that can be unavailable during updates. Defaults to 0 with firezone_tokens, so the old instance stays until its replacement is healthy, and to max(1, number of zones) with firezone_token."
 }
 
 variable "max_surge_fixed" {

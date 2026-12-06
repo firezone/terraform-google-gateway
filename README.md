@@ -94,10 +94,10 @@ With single-owner tokens, the number of Gateway instances is determined by the
 length of the token list — to scale up, append tokens; to scale down, remove
 tokens from the end. Do not set `compute_instance_replicas` in this mode.
 Tokens are assigned to instance groups by list position: `firezone_tokens[0]` goes to
-instance group `0`, and so on. A single-owner token can be reused by a
-replacement instance once the previous Gateway using it has disconnected from
-the portal — this is what allows auto-healing to replace an unhealthy
-instance. When changing the list, replace tokens in place rather than removing
+instance group `0`, and so on. When a new Gateway connects with a
+single-owner token, the portal moves the token to it and disconnects the
+previous Gateway — this is what lets a replacement instance take over during
+a rolling update or auto-healing. When changing the list, replace tokens in place rather than removing
 entries from the middle — removing a middle entry shifts every token after it
 to a different instance group and forces those instances to be replaced.
 
@@ -117,9 +117,11 @@ created.
 To upgrade, change `firezone_version` and run `terraform apply`. The token and other
 settings are passed via cloud-init in the instance template, so changing `firezone_version`,
 tokens, or observability settings **replaces the instances** via a rolling
-update. This is safe for connectivity as long as other Gateways in the Site
-remain online. With a single-owner token, the new Gateway retries until the
-old one disconnects.
+update. With `firezone_tokens`, `max_unavailable_fixed` defaults to `0`: each instance
+group keeps its old instance until the new one passes the health check, and
+the new Gateway takes over the token as soon as it connects. If a new release
+fails to start, the apply fails and the old Gateways keep running. With
+`firezone_token`, keep other Gateways in the Site online during the update.
 
 ## Gateway Customization
 
@@ -177,7 +179,7 @@ metrics carry the cloud and region. The Gateway sends crash reports unless
 | `queue_count` | Number of max RX/TX queues to assign to the NIC. | `number` | `2` | no |
 | `name` | Name of the application. | `string` | `"gateway"` | no |
 | `labels` | Labels to add to all resources created by this module. | `map(string)` | `{}` | no |
-| `max_unavailable_fixed` | Maximum number of instances unavailable during updates. | `number` | `max(1, zones)` | no |
+| `max_unavailable_fixed` | Maximum number of instances unavailable during updates. | `number` | `0` with `firezone_tokens`, `max(1, zones)` with `firezone_token` | no |
 | `max_surge_fixed` | Max extra instances during updates. | `number` | computed | no |
 | `firezone_version` | The Gateway version to install from the Firezone APT repository, or `"latest"`. Changing it rolls the instance groups. | `string` | `"latest"` | no |
 | `auto_upgrade_schedule` | When to upgrade the Gateway package from the Firezone APT repository in place, as a systemd `OnCalendar` expression such as `"minutely"` or `"*-*-* 03:00:00"`. Requires `firezone_version = "latest"`. No in-place upgrades when `null`. Changing it rolls the instance groups. | `string` | `null` | no |
