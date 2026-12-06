@@ -48,8 +48,8 @@ variable "compute_instance_architecture" {
 
 variable "compute_image_family" {
   type        = string
-  default     = "ubuntu-2404-lts"
-  description = "Ubuntu image family in the ubuntu-os-cloud project, without the architecture suffix (e.g. ubuntu-2604-lts). The architecture from compute_instance_architecture is appended."
+  default     = "ubuntu-2604-lts"
+  description = "Ubuntu image family in the ubuntu-os-cloud project, without the architecture suffix (e.g. ubuntu-2404-lts to stay on 24.04). The architecture from compute_instance_architecture is appended."
 
   validation {
     condition     = !can(regex("-(amd64|arm64)$", var.compute_image_family))
