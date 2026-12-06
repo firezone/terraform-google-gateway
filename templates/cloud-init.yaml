@@ -1,26 +1,5 @@
 #cloud-config
 
-write_files:
-  - path: /etc/google-cloud-ops-agent/config.yaml
-    permissions: "0644"
-    owner: root
-    content: |
-      combined:
-        receivers:
-          otlp:
-            type: otlp
-            metrics_mode: googlecloudmonitoring
-      metrics:
-        service:
-          pipelines:
-            otlp:
-              receivers: [otlp]
-      traces:
-        service:
-          pipelines:
-            otlp:
-              receivers: [otlp]
-
 swap:
   filename: /swapfile
   size: ${swap_size_gb}G
@@ -54,6 +33,24 @@ runcmd:
   - |
     curl -fsSL https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh -o /tmp/ops-agent.sh
     bash /tmp/ops-agent.sh --also-install
+    cat >/etc/google-cloud-ops-agent/config.yaml <<'YAML'
+    combined:
+      receivers:
+        otlp:
+          type: otlp
+          metrics_mode: googlecloudmonitoring
+    metrics:
+      service:
+        pipelines:
+          otlp:
+            receivers: [otlp]
+    traces:
+      service:
+        pipelines:
+          otlp:
+            receivers: [otlp]
+    YAML
+    systemctl restart google-cloud-ops-agent
 %{ for startup_command in additional_startup_commands ~}
   - |
 ${startup_command}
