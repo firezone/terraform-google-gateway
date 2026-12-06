@@ -46,6 +46,17 @@ variable "compute_instance_architecture" {
   }
 }
 
+variable "compute_image_family" {
+  type        = string
+  default     = "ubuntu-2404-lts"
+  description = "Ubuntu image family in the ubuntu-os-cloud project, without the architecture suffix (e.g. ubuntu-2604-lts). The architecture from compute_instance_architecture is appended."
+
+  validation {
+    condition     = !can(regex("-(amd64|arm64)$", var.compute_image_family))
+    error_message = "Leave the architecture suffix off compute_image_family; it is added from compute_instance_architecture."
+  }
+}
+
 variable "compute_provision_public_ipv4_address" {
   type        = bool
   default     = true
