@@ -28,6 +28,11 @@ data "google_compute_zones" "in_region" {
     }
 
     precondition {
+      condition     = var.auto_upgrade_schedule == null || local.firezone_version == "latest"
+      error_message = "auto_upgrade_schedule keeps the Gateway on the newest version, so firezone_version must be \"latest\" when it is set."
+    }
+
+    precondition {
       condition     = local.firezone_tokens == null || var.compute_instance_replicas == null
       error_message = "compute_instance_replicas cannot be set when firezone_tokens is used; the number of instances is determined by the length of the token list."
     }
@@ -182,6 +187,7 @@ resource "google_compute_instance_template" "application" {
       firezone_api_url = local.firezone_api_url
 
       firezone_apt_distribution = var.firezone_apt_distribution
+      auto_upgrade_schedule     = var.auto_upgrade_schedule
       swap_size_gb              = var.swap_size_gb
     })
 
