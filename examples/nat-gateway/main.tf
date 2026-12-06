@@ -21,30 +21,30 @@ module "gateways" {
   compute_network    = google_compute_network.firezone.id
   compute_subnetwork = google_compute_subnetwork.firezone.id
 
-  compute_instance_type = var.machine_type
-  compute_region        = var.region
+  instance_type  = var.machine_type
+  compute_region = var.region
 
   # Since we are behind a NAT gateway, we don't need public IP addresses
   # to be automatically provisioned for the instances
   compute_provision_public_ipv6_address = false
   compute_provision_public_ipv4_address = false
 
-  observability_log_level        = var.log_level
+  log_level                      = var.log_level
   observability_enable_flow_logs = var.enable_flow_logs
 
   additional_startup_commands = var.additional_startup_commands
 
   # Pin the Gateway version. Changing it rolls the instance groups.
-  vsn = "latest"
+  firezone_version = "latest"
 
   # Single-owner tokens, one per Gateway instance (bound to one connected
   # Gateway at a time). One Gateway instance is deployed per token.
-  tokens = var.tokens
+  firezone_tokens = var.tokens
 
   # Legacy: multi-owner tokens share one token across the cluster. Only use
-  # this for existing deployments; set it instead of tokens and set
+  # this for existing deployments; set it instead of firezone_tokens and set
   # compute_instance_replicas to the desired number of instances.
-  # token                     = "<YOUR TOKEN HERE>"
+  # firezone_token            = "<YOUR TOKEN HERE>"
   # compute_instance_replicas = 3
 
   depends_on = [google_project_service.compute-api]
