@@ -39,7 +39,7 @@ moved {
 
 # Fetch most recent Ubuntu image based on architecture
 data "google_compute_image" "ubuntu" {
-  family  = "ubuntu-2404-lts-${var.compute_instance_architecture}"
+  family  = "${var.compute_image_family}-${var.compute_instance_architecture}"
   project = "ubuntu-os-cloud"
 }
 

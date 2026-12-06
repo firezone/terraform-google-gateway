@@ -148,6 +148,7 @@ module "gateways" {
 | `compute_instance_replicas` | The number of Gateway instances to deploy when using `token` (legacy). Must not be set with `tokens`. | `number` | `3` | no |
 | `compute_instance_availability_zones` | Zones in `compute_region` to deploy in. Empty means all available zones. | `list(string)` | `[]` | no |
 | `compute_instance_architecture` | The architecture of the compute instance (`amd64` or `arm64`). | `string` | `"amd64"` | no |
+| `compute_image_family` | Ubuntu image family in the `ubuntu-os-cloud` project, without the architecture suffix (e.g. `ubuntu-2404-lts` to stay on 24.04). | `string` | `"ubuntu-2604-lts"` | no |
 | `compute_provision_public_ipv4_address` | Whether to provision a public IPv4 address for the instances. | `bool` | `true` | no |
 | `compute_provision_public_ipv6_address` | Whether to provision a public IPv6 address for the instances. | `bool` | `true` | no |
 | `swap_size_gb` | Size of the swap partition in GB. `0` disables swap. | `number` | `0` | no |
