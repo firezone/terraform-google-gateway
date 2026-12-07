@@ -149,6 +149,13 @@ module "gateways" {
 }
 ```
 
+## Telemetry
+
+The module sets `OTEL_RESOURCE_ATTRIBUTES` to
+`cloud.provider=gcp,cloud.region=<region>`, so the Gateway's OpenTelemetry
+metrics carry the cloud and region. The Gateway sends crash reports unless
+`firezone_no_telemetry` is set.
+
 ## Inputs
 
 | Name | Description | Type | Default | Required |
@@ -181,6 +188,8 @@ module "gateways" {
 | `log_level` | Sets `RUST_LOG` for the Gateway process. | `string` | `"info"` | no |
 | `log_format` | Sets `FIREZONE_LOG_FORMAT`. Either `human` or `json`. | `string` | `"human"` | no |
 | `observability_enable_flow_logs` | Sets `FIREZONE_FLOW_LOGS=true` for the Gateway. | `bool` | `false` | no |
+| `firezone_no_telemetry` | Sets `FIREZONE_NO_TELEMETRY=true`, which turns off the Gateway's crash reporting. | `bool` | `false` | no |
+| `rust_backtrace` | Sets `RUST_BACKTRACE` for the Gateway process: `"0"`, `"1"` or `"full"`. | `string` | `null` | no |
 
 ## Outputs
 

@@ -330,3 +330,21 @@ variable "auto_upgrade_schedule" {
     error_message = "auto_upgrade_schedule must be a single-line systemd OnCalendar expression without quotes."
   }
 }
+
+variable "firezone_no_telemetry" {
+  description = "Sets FIREZONE_NO_TELEMETRY=true, which turns off the Gateway's crash reporting."
+  nullable    = false
+  type        = bool
+  default     = false
+}
+
+variable "rust_backtrace" {
+  description = "Sets RUST_BACKTRACE for the Gateway process: \"0\", \"1\" or \"full\". Unset by default."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.rust_backtrace == null ? true : contains(["0", "1", "full"], var.rust_backtrace)
+    error_message = "rust_backtrace must be \"0\", \"1\" or \"full\"."
+  }
+}

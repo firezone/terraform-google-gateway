@@ -180,6 +180,9 @@ resource "google_compute_instance_template" "application" {
       observability_log_level        = local.log_level
       observability_log_format       = local.log_format
       observability_enable_flow_logs = var.observability_enable_flow_logs
+      no_telemetry                   = var.firezone_no_telemetry
+      rust_backtrace                 = var.rust_backtrace
+      otel_resource_attributes       = "cloud.provider=gcp,cloud.region=${var.compute_region}"
       additional_startup_commands    = [for command in var.additional_startup_commands : join("\n", [for line in split("\n", trimspace(replace(command, "\r\n", "\n"))) : "    ${line}"])]
 
       firezone_package = local.firezone_version == "latest" ? "firezone-gateway" : "firezone-gateway=${local.firezone_version}"
