@@ -24,8 +24,15 @@ runcmd:
     FIREZONE_LOG_FORMAT=${observability_log_format}
     RUST_LOG=${observability_log_level}
     OTLP_GRPC_ENDPOINT=${otlp_grpc_endpoint}
+    OTEL_RESOURCE_ATTRIBUTES=${otel_resource_attributes}
+%{ if rust_backtrace != null ~}
+    RUST_BACKTRACE=${rust_backtrace}
+%{ endif ~}
 %{ if observability_enable_flow_logs ~}
     FIREZONE_FLOW_LOGS=true
+%{ endif ~}
+%{ if no_telemetry ~}
+    FIREZONE_NO_TELEMETRY=true
 %{ endif ~}
     ENV
     systemctl enable --now firezone-gateway
