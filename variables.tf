@@ -344,7 +344,7 @@ variable "rust_backtrace" {
   default     = null
 
   validation {
-    condition     = contains(["0", "1", "full"], coalesce(var.rust_backtrace, "0"))
+    condition     = var.rust_backtrace == null ? true : contains(["0", "1", "full"], var.rust_backtrace)
     error_message = "rust_backtrace must be \"0\", \"1\" or \"full\"."
   }
 }
