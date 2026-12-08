@@ -6,6 +6,13 @@ resource "google_service_account" "application" {
   account_id   = "firezone-${var.name}"
   display_name = "${var.name} instances"
   description  = "Service account for ${var.name} Firezone Gateway instances."
+
+  # The role grants below go through Cloud Resource Manager and reference
+  # this account, so they wait for both APIs too.
+  depends_on = [
+    google_project_service.iam,
+    google_project_service.cloudresourcemanager,
+  ]
 }
 
 ## Allow application service account to pull images from the container registry

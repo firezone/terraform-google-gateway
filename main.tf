@@ -2,6 +2,9 @@ data "google_compute_zones" "in_region" {
   project = var.project_id
   region  = var.compute_region
 
+  # On a new project the read waits until apply has enabled Compute Engine.
+  depends_on = [google_project_service.compute]
+
   # Checked here, outside any count, so an empty token list can't skip them.
   lifecycle {
     precondition {
@@ -251,6 +254,8 @@ resource "google_compute_health_check" "port" {
   lifecycle {
     create_before_destroy = true
   }
+
+  depends_on = [google_project_service.compute]
 }
 
 # Use template to deploy zonal instance group
@@ -315,4 +320,6 @@ resource "google_compute_firewall" "http-health-checks" {
     protocol = var.health_check.protocol
     ports    = [var.health_check.port]
   }
+
+  depends_on = [google_project_service.compute]
 }
