@@ -2,6 +2,8 @@ name: Terraform Lint & Validate
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -26,3 +28,33 @@ jobs:
 
       - name: terraform validate
         run: terraform validate
+
+  # Starts Renovate in firezone/infra, which opens a PR to bump the commit QA
+  # deploys this module from.
+  infra:
+    name: Bump in infra
+    needs: terraform
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Create GitHub App token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          owner: firezone
+          repositories: infra
+          permission-contents: write
+
+      - name: Send 'gateway-module-pushed' event
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          gh api \
+            --method POST \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            /repos/firezone/infra/dispatches \
+            --raw-field "event_type=gateway-module-pushed"
