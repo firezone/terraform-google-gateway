@@ -291,7 +291,10 @@ resource "google_compute_region_instance_group_manager" "application" {
     type           = "PROACTIVE"
     minimal_action = "REPLACE"
 
-    max_unavailable_fixed = coalesce(var.max_unavailable_fixed, max(1, length(local.compute_region_zones)))
+    # With single-owner tokens each group has one instance, so keep the old
+    # Gateway until its replacement is healthy. The portal lets the newest
+    # connection with a token win, so the new Gateway takes over at once.
+    max_unavailable_fixed = coalesce(var.max_unavailable_fixed, local.firezone_tokens != null ? 0 : max(1, length(local.compute_region_zones)))
     max_surge_fixed       = coalesce(var.max_surge_fixed, max(1, local.replicas_per_group - 1) + length(local.compute_region_zones))
   }
 
