@@ -149,6 +149,14 @@ module "gateways" {
 }
 ```
 
+## Host setup
+
+Besides the Gateway, each instance gets:
+
+- APT settings that wait for package locks held by other agents and retry failed downloads.
+- The `firezone-archive-keyring` package, which keeps the Firezone APT key current.
+- Bounded logs: the journal is capped at 256 MB, and rsyslog files rotate at 100 MB, checked every five minutes.
+
 ## Telemetry
 
 The module sets `OTEL_RESOURCE_ATTRIBUTES` to
