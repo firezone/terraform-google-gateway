@@ -64,6 +64,7 @@ runcmd:
         maxsize 100M
         rotate 4
         compress
+        delaycompress
         missingok
         notifempty
         create 0640 syslog adm
@@ -79,6 +80,8 @@ runcmd:
     [Timer]
     OnCalendar=
     OnCalendar=*:0/5
+    RandomizedDelaySec=0
+    AccuracySec=30s
     CONF
     systemctl daemon-reload
     systemctl restart logrotate.timer
