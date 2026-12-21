@@ -190,7 +190,7 @@ metrics carry the cloud and region. The Gateway sends crash reports unless
 | `max_unavailable_fixed` | Maximum number of instances unavailable during updates. | `number` | `0` with `firezone_tokens`, `max(1, zones)` with `firezone_token` | no |
 | `max_surge_fixed` | Max extra instances during updates. | `number` | computed | no |
 | `firezone_version` | The Gateway version to install from the Firezone APT repository, or `"latest"`. Changing it rolls the instance groups. | `string` | `"latest"` | no |
-| `auto_upgrade_schedule` | When to upgrade the Gateway package from the Firezone APT repository in place, as a systemd `OnCalendar` expression such as `"minutely"` or `"*-*-* 03:00:00"`. Requires `firezone_version = "latest"`. No in-place upgrades when `null`. Changing it rolls the instance groups. | `string` | `null` | no |
+| `auto_upgrade_schedule` | When to check for and install Gateway upgrades in place, as a systemd `OnCalendar` expression such as `"minutely"` or `"*-*-* 03:00:00"`. Requires `firezone_version = "latest"`. No in-place upgrades when `null`. Changing it rolls the instance groups. | `string` | `null` | no |
 | `firezone_apt_distribution` | The Firezone APT repository distribution: `"stable"` for released versions, or `"preview"` for builds that are not released yet. Changing it rolls the instance groups. | `string` | `"stable"` | no |
 | `firezone_api_url` | The Firezone API URL. | `string` | `"wss://api.firezone.dev"` | no |
 | `additional_startup_commands` | Additional shell commands to run at the end of cloud-init `runcmd`. | `list(string)` | `[]` | no |
